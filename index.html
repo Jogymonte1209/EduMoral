@@ -7,6 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script src="quiz-loader.js"></script>
     <style>
       :root {
         --bg: #f7f1e5;
@@ -311,6 +312,32 @@
         max-width: 760px;
         margin: 0 auto;
         padding: 28px 22px;
+      }
+
+      .quiz-controls {
+        margin-bottom: 18px;
+      }
+
+      .quiz-controls label {
+        display: grid;
+        gap: 6px;
+        font-weight: 600;
+      }
+
+      .quiz-controls select {
+        width: 100%;
+        min-height: 48px;
+        padding: 0 12px;
+        border: 1px solid rgba(121, 83, 52, 0.2);
+        border-radius: 12px;
+        background: white;
+        color: var(--text);
+        font: inherit;
+      }
+
+      .quiz-source-status {
+        margin-bottom: 12px;
+        color: var(--muted);
       }
 
       .quiz-question {
@@ -703,6 +730,14 @@
             <h2>Knowledge Check</h2>
           </div>
           <div class="quiz-card">
+            <div class="quiz-controls">
+              <label for="quiz-source">Choose a quiz
+                <select id="quiz-source" disabled>
+                  <option value="">Loading custom quizzes...</option>
+                </select>
+              </label>
+            </div>
+            <p id="quiz-source-status" class="quiz-source-status" role="status">Quiz files are listed in quizzes/index.json. Add each new .txt filename there.</p>
             <div id="quiz-question" class="quiz-question">Loading question...</div>
             <div id="quiz-options" class="quiz-options"></div>
             <div id="quiz-feedback" class="quiz-feedback"></div>
@@ -1162,6 +1197,11 @@
       const optionsEl = document.getElementById('quiz-options');
       const feedbackEl = document.getElementById('quiz-feedback');
       const nextBtn = document.getElementById('next-question');
+      const quizSourceSelect = document.getElementById('quiz-source');
+      const quizSourceStatus = document.getElementById('quiz-source-status');
+      const availableQuizzes = new Map();
+      let selectedQuizData = quizData;
+      let selectedQuizName = 'Built-in Quiz';
 
       function renderQuestion() {
         const current = activeQuiz[currentQuestionIndex];
@@ -1171,7 +1211,7 @@
         nextBtn.classList.add('hidden');
         nextBtn.textContent = 'Next Question';
 
-        current.options.forEach((option) => {
+        shuffleArray(current.options).forEach((option) => {
           const button = document.createElement('button');
           button.className = 'quiz-option';
           button.type = 'button';
@@ -1208,11 +1248,42 @@
       }
 
       function startQuiz() {
-        activeQuiz = shuffleArray(quizData).slice(0, 10);
+        activeQuiz = selectedQuizData === quizData
+          ? shuffleArray(selectedQuizData).slice(0, 10)
+          : shuffleArray(selectedQuizData);
         currentQuestionIndex = 0;
         score = 0;
         renderQuestion();
       }
+
+      function loadSelectedQuiz(filename) {
+        if (filename === 'default') {
+          selectedQuizData = quizData;
+          selectedQuizName = 'Default';
+          quizSourceStatus.textContent = 'Using the built-in quiz questions.';
+          nextBtn.classList.add('hidden');
+          startQuiz();
+          return;
+        }
+
+        const quiz = availableQuizzes.get(filename);
+        if (!quiz) {
+          return;
+        }
+
+        nextBtn.classList.add('hidden');
+        selectedQuizData = quiz.questions;
+        selectedQuizName = quiz.title;
+        quizSourceStatus.textContent = `${selectedQuizName}: ${quiz.questions.length} questions available.`;
+        startQuiz();
+      }
+
+      quizSourceSelect.addEventListener('change', () => {
+        if (!quizSourceSelect.value) {
+          return;
+        }
+        loadSelectedQuiz(quizSourceSelect.value);
+      });
 
       nextBtn.addEventListener('click', () => {
         if (currentQuestionIndex >= activeQuiz.length) {
@@ -1227,13 +1298,38 @@
         } else {
           questionEl.textContent = `Quiz complete! Your score is ${score} / ${activeQuiz.length}`;
           optionsEl.innerHTML = '';
-          feedbackEl.textContent = 'You did well. Keep learning and growing in faith!';
+          feedbackEl.textContent = `You did well. Keep learning and growing in faith!`;
           feedbackEl.style.color = '#795334';
-          nextBtn.textContent = 'Start Another Check';
+          nextBtn.textContent = `Play ${selectedQuizName} Again`;
         }
       });
 
-      startQuiz();
+      window.loadQuizCatalog()
+        .then((quizzes) => {
+          quizSourceSelect.replaceChildren(new Option('Default', 'default'));
+          quizzes.forEach((quiz) => {
+            const option = document.createElement('option');
+            option.value = quiz.filename;
+            option.textContent = quiz.title;
+            quizSourceSelect.appendChild(option);
+            availableQuizzes.set(quiz.filename, quiz);
+          });
+
+          quizSourceSelect.disabled = false;
+          quizSourceSelect.value = 'default';
+          loadSelectedQuiz('default');
+        })
+        .catch((error) => {
+          console.error('Unable to load the custom quiz list.', error);
+          quizSourceSelect.replaceChildren();
+          quizSourceSelect.add(new Option('Default', 'default'));
+          quizSourceSelect.disabled = false;
+          quizSourceSelect.value = 'default';
+          selectedQuizData = quizData;
+          selectedQuizName = 'Default';
+          quizSourceStatus.textContent = `${error.message} Using the built-in quiz instead. Run this site through a local web server and list quiz filenames in quizzes/index.json.`;
+          startQuiz();
+        });
 
       const wordSearchAnswerBank = [
         'FAITH', 'GRACE', 'JESUS', 'PRAYER', 'BIBLE', 'HOPE', 'LOVE', 'PSALM', 'CROSS', 'CHURCH',

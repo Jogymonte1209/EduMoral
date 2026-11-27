@@ -1,0 +1,7 @@
+T: "Sample Quiz"
+
+Q:"Pogi ba si Jogjog?"
+w:"Hindi"
+c:"Oo"
+w:"Baka"
+w:"Namo"

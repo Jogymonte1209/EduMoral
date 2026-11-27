@@ -1,0 +1,18 @@
+Add a custom quiz
+
+1. Create a plain-text file in this folder, such as Creation Quiz.txt.
+
+2. Add a title, then each question followed by four choices. Mark exactly one choice C (correct) and the other three W (wrong). Choices are shuffled automatically.
+
+Example:
+
+T: "Creation Quiz"
+Q: "What did God create?"
+w: "A machine"
+c: "The heavens and the earth"
+w: "A city"
+w: "A book"
+
+3. Add the exact filename, including .txt, to index.json.
+
+4. Save both files and refresh the app.
