@@ -1,13 +1,8 @@
 T: "Sample Quiz"
 
-Q:"A sample quiz meant to test the implementation of an easier importing of custom quizzes. Please ignore for a while"
+Q:"A sample quiz meant to test the implementation of an easier way of creating custom quizzes. Please ignore for a while"
 w:"Wrong answer"
 c:"Correct Answer"
 w:"Wrong Answer"
 w:"Wrong Answer"
-
-Q:"Testing"
-c:"Correct Answer"
-w:"Wrong Answer"
-w:"Wrong Answer"
-w:"Wrong Answer"
+"
