@@ -1,12 +1,15 @@
-1. Create Text File
-2. Inside text file:
+Adding a custom quiz.
 
-T: "[Title]"
-Q: "[Question]"
-w: "[Sample Answer]"
-c: "[Sample Answer]"
-w: "[Sample Answer]"
-w: "[Sample Answer]"
+Create a .txt file
 
-w = wrong answer
-c = correct answer
+t:"[Insert Title of custom quiz here]"
+
+q:"[Insert question here]"
+c:"[Insert correct answer here]"
+w:"[Insert wrong answer here]"
+w:"[Insert wrong answer here]"
+w:"[Insert wrong answer here]"
+
+Then the system automatically interprets it accordingly. Any number of questions are allowed. Though the system, for now, only randomly pick 10 question from the available ones to show for every reloads.
+
+The answers, for now, would be shown in random order to avoid repeatition. Answers should consist of 1 correct answer and 3 wrong ones or else the system wouldn't be able to read it

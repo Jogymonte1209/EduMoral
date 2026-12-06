@@ -1202,6 +1202,8 @@
       const availableQuizzes = new Map();
       let selectedQuizData = quizData;
       let selectedQuizName = 'Built-in Quiz';
+      let selectedQuizQuestionCount = 10;
+      let selectedQuizHasOrderedQuestions = false;
 
       function renderQuestion() {
         const current = activeQuiz[currentQuestionIndex];
@@ -1211,7 +1213,8 @@
         nextBtn.classList.add('hidden');
         nextBtn.textContent = 'Next Question';
 
-        shuffleArray(current.options).forEach((option) => {
+        const options = current.orderedOptions ? current.options : shuffleArray(current.options);
+        options.forEach((option) => {
           const button = document.createElement('button');
           button.className = 'quiz-option';
           button.type = 'button';
@@ -1248,9 +1251,10 @@
       }
 
       function startQuiz() {
-        activeQuiz = selectedQuizData === quizData
-          ? shuffleArray(selectedQuizData).slice(0, 10)
+        const questions = selectedQuizHasOrderedQuestions
+          ? [...selectedQuizData]
           : shuffleArray(selectedQuizData);
+        activeQuiz = questions.slice(0, selectedQuizQuestionCount);
         currentQuestionIndex = 0;
         score = 0;
         renderQuestion();
@@ -1260,6 +1264,8 @@
         if (filename === 'default') {
           selectedQuizData = quizData;
           selectedQuizName = 'Default';
+          selectedQuizQuestionCount = 10;
+          selectedQuizHasOrderedQuestions = false;
           quizSourceStatus.textContent = 'Using the built-in quiz questions.';
           nextBtn.classList.add('hidden');
           startQuiz();
@@ -1274,6 +1280,8 @@
         nextBtn.classList.add('hidden');
         selectedQuizData = quiz.questions;
         selectedQuizName = quiz.title;
+        selectedQuizQuestionCount = quiz.questionCount === null ? quiz.questions.length : quiz.questionCount;
+        selectedQuizHasOrderedQuestions = quiz.orderedQuestions;
         quizSourceStatus.textContent = `${selectedQuizName}: ${quiz.questions.length} questions available.`;
         startQuiz();
       }
@@ -1327,6 +1335,8 @@
           quizSourceSelect.value = 'default';
           selectedQuizData = quizData;
           selectedQuizName = 'Default';
+          selectedQuizQuestionCount = 10;
+          selectedQuizHasOrderedQuestions = false;
           quizSourceStatus.textContent = `${error.message} Using the built-in quiz instead. Run this site through a local web server and list quiz filenames in quizzes/index.json.`;
           startQuiz();
         });

@@ -2,7 +2,11 @@ window.parseQuizFile = function (text) {
   const questions = [];
   let currentQuestion = null;
   let questionLine = 0;
+  let currentQuestionOrder = null;
+  let questionOrderMode = null;
+  const questionOrders = new Set();
   let title = null;
+  let questionCount = null;
   let choices = [];
 
   function finishQuestion() {
@@ -19,10 +23,25 @@ window.parseQuizFile = function (text) {
       throw new Error(`Question on line ${questionLine} must have exactly one correct choice marked C.`);
     }
 
+    const indexedChoices = choices.filter((choice) => choice.order !== null);
+    if (indexedChoices.length > 0 && indexedChoices.length !== choices.length) {
+      throw new Error(`Choices for the question on line ${questionLine} must either all have order numbers or none.`);
+    }
+
+    if (indexedChoices.length > 0 && new Set(indexedChoices.map((choice) => choice.order)).size !== choices.length) {
+      throw new Error(`Choices for the question on line ${questionLine} have duplicate order numbers.`);
+    }
+
+    const orderedChoices = indexedChoices.length > 0
+      ? [...choices].sort((first, second) => first.order - second.order)
+      : choices;
+
     questions.push({
       question: currentQuestion,
-      options: choices.map((choice) => choice.text),
-      answer: correctChoices[0].text
+      options: orderedChoices.map((choice) => choice.text),
+      answer: correctChoices[0].text,
+      orderedOptions: indexedChoices.length > 0,
+      order: currentQuestionOrder
     });
     choices = [];
   }
@@ -31,6 +50,22 @@ window.parseQuizFile = function (text) {
     const line = rawLine.trim();
     const lineNumber = index + 1;
     if (!line || line.startsWith('#')) {
+      return;
+    }
+
+    const questionCountMatch = line.match(/^q#\s*:\s*(\d+)\s*$/i);
+    if (questionCountMatch) {
+      if (currentQuestion) {
+        throw new Error(`Question count must appear before the first question (line ${lineNumber}).`);
+      }
+      if (questionCount !== null) {
+        throw new Error(`Question count is repeated on line ${lineNumber}.`);
+      }
+
+      questionCount = Number(questionCountMatch[1]);
+      if (!Number.isSafeInteger(questionCount) || questionCount < 1) {
+        throw new Error(`Question count on line ${lineNumber} must be a positive whole number.`);
+      }
       return;
     }
 
@@ -50,19 +85,37 @@ window.parseQuizFile = function (text) {
       return;
     }
 
-    const questionMatch = line.match(/^Q\s*:\s*("(?:\\.|[^"\\])*")\s*$/i);
+    const questionMatch = line.match(/^(\d+)?\s*Q\s*:\s*("(?:\\.|[^"\\])*")\s*$/i);
     if (questionMatch) {
       finishQuestion();
-      currentQuestion = JSON.parse(questionMatch[1]);
+      const questionOrder = questionMatch[1] === undefined ? null : Number(questionMatch[1]);
+      if (questionOrder !== null && (!Number.isSafeInteger(questionOrder) || questionOrder < 1)) {
+        throw new Error(`Question order on line ${lineNumber} must be a positive whole number.`);
+      }
+
+      const hasQuestionOrder = questionOrder !== null;
+      if (questionOrderMode !== null && questionOrderMode !== hasQuestionOrder) {
+        throw new Error(`Questions must either all have order numbers or none (line ${lineNumber}).`);
+      }
+      questionOrderMode = hasQuestionOrder;
+      if (hasQuestionOrder && questionOrders.has(questionOrder)) {
+        throw new Error(`Question order number ${questionOrder} is repeated on line ${lineNumber}.`);
+      }
+      if (hasQuestionOrder) {
+        questionOrders.add(questionOrder);
+      }
+
+      currentQuestion = JSON.parse(questionMatch[2]);
       if (!currentQuestion.trim()) {
         throw new Error(`Question on line ${lineNumber} cannot be empty.`);
       }
       questionLine = lineNumber;
+      currentQuestionOrder = questionOrder;
       choices = [];
       return;
     }
 
-    const choiceMatch = line.match(/^([WC])\s*:\s*("(?:\\.|[^"\\])*")\s*$/i);
+    const choiceMatch = line.match(/^(\d+)?\s*([WC])\s*:\s*("(?:\\.|[^"\\])*")\s*$/i);
     if (!choiceMatch || !currentQuestion) {
       throw new Error(`Invalid quiz format on line ${lineNumber}.`);
     }
@@ -71,14 +124,20 @@ window.parseQuizFile = function (text) {
       throw new Error(`Question on line ${questionLine} has more than four choices.`);
     }
 
-    const choiceText = JSON.parse(choiceMatch[2]);
+    const choiceOrder = choiceMatch[1] === undefined ? null : Number(choiceMatch[1]);
+    if (choiceOrder !== null && (!Number.isSafeInteger(choiceOrder) || choiceOrder < 1)) {
+      throw new Error(`Choice order on line ${lineNumber} must be a positive whole number.`);
+    }
+
+    const choiceText = JSON.parse(choiceMatch[3]);
     if (!choiceText.trim()) {
       throw new Error(`Choice on line ${lineNumber} cannot be empty.`);
     }
 
     choices.push({
       text: choiceText,
-      correct: choiceMatch[1].toUpperCase() === 'C'
+      correct: choiceMatch[2].toUpperCase() === 'C',
+      order: choiceOrder
     });
   });
 
@@ -91,7 +150,17 @@ window.parseQuizFile = function (text) {
     throw new Error('The quiz file does not contain any questions.');
   }
 
-  return { title, questions };
+  if (questionOrderMode) {
+    questions.sort((first, second) => first.order - second.order);
+  }
+
+  const parsedQuestions = questions.map(({ order, ...question }) => question);
+  return {
+    title,
+    questions: parsedQuestions,
+    questionCount,
+    orderedQuestions: questionOrderMode === true
+  };
 };
 
 window.loadQuizCatalog = async function () {
