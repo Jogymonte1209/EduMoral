@@ -1,6 +1,6 @@
 t: "Sample #1"
 
-q#:15
+q#:10
 
 q:"This is used to test an easier way of integrating custom quizzes into the system. Please ignore for a while [Random question #1: this is used to test if the system really does pick a random quiz from the selection for every reload]"
 c:"Correct answer"
