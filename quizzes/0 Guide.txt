@@ -13,3 +13,32 @@ w:"[Insert wrong answer here]"
 Then the system automatically interprets it accordingly. Any number of questions are allowed. Though the system, for now, only randomly pick 10 question from the available ones to show for every reloads.
 
 The answers, for now, would be shown in random order to avoid repeatition. Answers should consist of 1 correct answer and 3 wrong ones or else the system wouldn't be able to read it
+
+q#:[Insert number here]
+Tells the system how many questions to show. Leaving it blank or not putting it at all will make the system show all of the question in one session.
+
+For quizzes to be shown at a certain order, a number should be used before the command. So, using the example above three times, it should look like this:
+
+1q:"[Insert question here]"
+1c:"[Insert correct answer here]"
+2w:"[Insert wrong answer here]"
+3w:"[Insert wrong answer here]"
+4w:"[Insert wrong answer here]"
+
+2q:"[Insert question here]"
+1w:"[Insert wrong answer here]"
+2c:"[Insert correct answer here]"
+3w:"[Insert wrong answer here]"
+4w:"[Insert wrong answer here]"
+
+3q:"[Insert question here]"
+1w:"[Insert wrong answer here]"
+2w:"[Insert wrong answer here]"
+3c:"[Insert correct answer here]"
+4w:"[Insert wrong answer here]"
+
+Doing so would allow the questions (q) and options (c/w) to be shown in a specified order. Not putting any numbers will make the system choose randomly from the available questions while the options will be scrambled around.
+
+——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+When done, the name of the .txt file (not the one inside "t:") should be written in "index.json" so the system knows where to look.
