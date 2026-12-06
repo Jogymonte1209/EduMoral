@@ -1,7 +1,0 @@
-T: "Sample Quiz"
-
-Q:"A sample quiz meant to test the implementation of an easier way of creating custom quizzes. Please ignore for a while"
-w:"Wrong answer 1"
-c:"Correct Answer"
-w:"Wrong Answer 2"
-w:"Wrong Answer 3"
